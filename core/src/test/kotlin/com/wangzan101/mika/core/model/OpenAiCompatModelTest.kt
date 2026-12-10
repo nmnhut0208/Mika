@@ -263,6 +263,13 @@ class OpenAiCompatModelTest {
         assertEquals(listOf(Part.Text("先好")), whole.parts)
     }
 
+    /** A stream made only of empty events still counts as an empty reply, not as a success. */
+    @Test fun streamOfOnlyEmptyEventsIsStillAnEmptyReply() = runTest {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data:\n\ndata: \n\ndata: [DONE]\n\n"))
+        val e = runCatching { model().completeStreaming("s", user, emptyList()) {} }.exceptionOrNull()
+        assertTrue(e is ModelError.BadResponse)
+    }
+
     /** 没有参数的工具,有的适配器给 `""`:当成 `{}`,免得调用方按 JSON 解析失败。 */
     @Test fun blankToolCallArgumentsBecomeEmptyObject() = runTest {
         server.enqueue(ok("""{"choices":[{"finish_reason":"tool_calls","message":{"content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"get_time","arguments":""}}]}}]}"""))
