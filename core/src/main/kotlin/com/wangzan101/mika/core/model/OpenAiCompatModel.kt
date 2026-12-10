@@ -422,6 +422,8 @@ private class OpenAiStream(
 
     fun accept(data: String): Boolean {
         if (data == "[DONE]") { done = true; return true }
+        // 空的 `data:` 行(有的网关拿来保活)不带内容,跳过
+        if (data.isBlank()) return false
         val root = try { json.parseToJsonElement(data).jsonObject }
         catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e, inStream = true) }
         // 有的服务流式请求一开头就出错时回 200,也要按错误类型接入重试与备援
